@@ -302,3 +302,16 @@ describe('POST /api/checkout — atribución de Meta', () => {
     expect(m(saveOrderToSanity).mock.calls[0][0].metaAttribution).toBeUndefined();
   });
 });
+
+describe('POST /api/checkout — origen de la visita (UTM)', () => {
+  it('guarda la campaña de la cookie cem_utm, sin depender del consentimiento publicitario', async () => {
+    const cookie = `cem_utm=${encodeURIComponent('source=facebook&campaign=Navidad+2026&referrer=l.instagram.com')}`;
+    await POST(new NextRequest('http://localhost/api/checkout', { method: 'POST', body: JSON.stringify(base), headers: { cookie } }));
+    expect(m(saveOrderToSanity).mock.calls[0][0].utm).toEqual({ source: 'facebook', campaign: 'Navidad 2026', referrer: 'l.instagram.com' });
+  });
+
+  it('sin cookie no guarda origen', async () => {
+    await post(base);
+    expect(m(saveOrderToSanity).mock.calls[0][0].utm).toBeUndefined();
+  });
+});

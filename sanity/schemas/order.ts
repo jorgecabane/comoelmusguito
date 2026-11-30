@@ -369,6 +369,23 @@ export default defineType({
         defineField({ name: 'userAgent', title: 'Navegador (user agent)', type: 'string' }),
       ],
     }),
+    defineField({
+      name: 'utm',
+      title: 'Origen de la visita (campaña)',
+      type: 'object',
+      description:
+        'Parámetros utm_* del enlace por el que llegó el comprador (últimos 30 días) y el sitio desde el que venía. Se escriben solos al crear el pedido.',
+      readOnly: true,
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({ name: 'source', title: 'Fuente (utm_source)', type: 'string' }),
+        defineField({ name: 'medium', title: 'Medio (utm_medium)', type: 'string' }),
+        defineField({ name: 'campaign', title: 'Campaña (utm_campaign)', type: 'string' }),
+        defineField({ name: 'content', title: 'Contenido (utm_content)', type: 'string' }),
+        defineField({ name: 'term', title: 'Término (utm_term)', type: 'string' }),
+        defineField({ name: 'referrer', title: 'Sitio de referencia', type: 'string' }),
+      ],
+    }),
     // Campos de Regalo
     defineField({
       name: 'isGift',
