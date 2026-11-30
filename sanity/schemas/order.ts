@@ -374,7 +374,7 @@ export default defineType({
       title: 'Origen de la visita (campaña)',
       type: 'object',
       description:
-        'Parámetros utm_* del enlace por el que llegó el comprador (últimos 30 días) y el sitio desde el que venía. Se escriben solos al crear el pedido.',
+        'Última campaña: parámetros utm_* del enlace por el que llegó el comprador (últimos 30 días), el sitio desde el que venía y la página de llegada. Se escriben solos al crear el pedido.',
       readOnly: true,
       options: { collapsible: true, collapsed: true },
       fields: [
@@ -384,6 +384,26 @@ export default defineType({
         defineField({ name: 'content', title: 'Contenido (utm_content)', type: 'string' }),
         defineField({ name: 'term', title: 'Término (utm_term)', type: 'string' }),
         defineField({ name: 'referrer', title: 'Sitio de referencia', type: 'string' }),
+        defineField({ name: 'landing', title: 'Página de llegada', type: 'string' }),
+      ],
+    }),
+    defineField({
+      name: 'firstTouch',
+      title: 'Primera visita (campaña)',
+      type: 'object',
+      description:
+        'Cómo llegó el comprador la primera vez al sitio (últimos 90 días): campaña, sitio de referencia, página de llegada y fecha. Se escribe solo al crear el pedido.',
+      readOnly: true,
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({ name: 'source', title: 'Fuente (utm_source)', type: 'string' }),
+        defineField({ name: 'medium', title: 'Medio (utm_medium)', type: 'string' }),
+        defineField({ name: 'campaign', title: 'Campaña (utm_campaign)', type: 'string' }),
+        defineField({ name: 'content', title: 'Contenido (utm_content)', type: 'string' }),
+        defineField({ name: 'term', title: 'Término (utm_term)', type: 'string' }),
+        defineField({ name: 'referrer', title: 'Sitio de referencia', type: 'string' }),
+        defineField({ name: 'landing', title: 'Página de llegada', type: 'string' }),
+        defineField({ name: 'firstVisitAt', title: 'Fecha primera visita', type: 'datetime' }),
       ],
     }),
     // Campos de Regalo
