@@ -238,6 +238,12 @@ export default function PrivacidadPage() {
                 navegador. Para recordar su elección guardamos una cookie técnica propia (<code>cem_consent</code>) por
                 180 días.
               </p>
+              <p className="text-muted leading-relaxed mt-4">
+                Además, si llega a nuestro sitio desde un enlace de campaña (con parámetros <code>utm_</code>) o desde
+                otro sitio web, guardamos por 30 días una cookie propia (<code>cem_utm</code>) con el nombre de la
+                campaña y el sitio de origen, sin datos que lo identifiquen. Si realiza una compra, ese origen se guarda
+                junto al pedido para saber qué campañas generan ventas; no se comparte con terceros.
+              </p>
             </section>
 
             <section>
