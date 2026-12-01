@@ -39,6 +39,8 @@ import {
   saveOrderToSanity,
   updateOrderPaymentStatus,
   purgeStaleMetaAttribution,
+  getOrdersToRemind,
+  markRemindersSent,
   markOrderEmailSent,
   getOrderByOrderId,
   getOrdersByEmail,
@@ -134,6 +136,49 @@ describe('saveOrderToSanity', () => {
     expect(doc.isGift).toBe(false);
     expect(doc.requiresShipping).toBe(false);
     expect(doc.paymentProvider).toBe('paypal');
+  });
+});
+
+describe('recordatorio de pago sin terminar', () => {
+  const o = (id: string, email: string, createdAt = '') => ({ _id: id, orderId: id, customerEmail: email, items: [], total: 1, currency: 'CLP', createdAt });
+
+  const fetchWith = (pending: unknown[], paid: unknown[] = [], optedOut: string[] = []) =>
+    m.fetch.mockResolvedValue({ pending, paid, optedOut });
+
+  it('busca pendientes sin recordatorio entre 3 y 48 horas', async () => {
+    fetchWith([]);
+    await getOrdersToRemind(new Date('2026-12-02T13:00:00.000Z'));
+    const [query, params] = m.fetch.mock.calls[0];
+    expect(query).toContain('paymentStatus == 1 && !defined(reminderSentAt)');
+    expect(params).toEqual({ newest: '2026-12-02T10:00:00.000Z', oldest: '2026-11-30T13:00:00.000Z' });
+  });
+
+  it('un solo recordatorio por correo (el más reciente); los demás se descartan', async () => {
+    fetchWith([o('nuevo', 'Ana@x.cl', '2'), o('viejo', 'ana@x.cl', '1'), o('otro', 'b@x.cl', '1')]);
+    const { toSend, skipped } = await getOrdersToRemind();
+    expect(toSend.map((x) => x._id)).toEqual(['nuevo', 'otro']);
+    expect(skipped).toEqual(['viejo']);
+  });
+
+  it('descarta a quien compró después con el mismo correo o pidió no recibir recordatorios', async () => {
+    fetchWith(
+      [o('compro', 'Ana@x.cl', '2026-12-01T10:00'), o('baja', 'b@x.cl', '2026-12-01T10:00'), o('antes', 'c@x.cl', '2026-12-01T10:00')],
+      [{ email: 'ana@x.cl', createdAt: '2026-12-01T11:00' }, { email: 'c@x.cl', createdAt: '2026-12-01T09:00' }],
+      ['b@x.cl']
+    );
+    const { toSend, skipped } = await getOrdersToRemind();
+    expect(toSend.map((x) => x._id)).toEqual(['antes']);
+    expect(skipped).toEqual(['compro', 'baja']);
+  });
+
+  it('markRemindersSent marca en una transacción y no hace nada sin pedidos', async () => {
+    await markRemindersSent([]);
+    expect(m.txPatch).not.toHaveBeenCalled();
+    await markRemindersSent(['a', 'b']);
+    expect(m.txPatch.mock.calls).toEqual([
+      ['a', { set: { reminderSentAt: expect.any(String) } }],
+      ['b', { set: { reminderSentAt: expect.any(String) } }],
+    ]);
   });
 });
 

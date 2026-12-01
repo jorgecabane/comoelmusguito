@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { preferencesParams, verifyPreferencesParams } from '@/lib/email/preferences-link';
+import { preferencesParams, verifyPreferencesParams } from '@/lib/email/links';
 import { getEmailPreferences, setEmailPreferences } from '@/lib/sanity/newsletter';
 
 export async function POST(request: NextRequest) {

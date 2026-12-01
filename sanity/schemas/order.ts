@@ -354,6 +354,14 @@ export default defineType({
       readOnly: true,
     }),
     defineField({
+      name: 'reminderSentAt',
+      title: 'Recordatorio de pago enviado',
+      type: 'datetime',
+      description:
+        'Correo «Tu pedido quedó a medio camino», una sola vez por pedido. También se marca cuando no correspondía enviarlo (compró después, pidió no recibirlos o ya se le recordó otro pedido).',
+      readOnly: true,
+    }),
+    defineField({
       name: 'metaAttribution',
       title: 'Atribución de Meta (anuncios)',
       type: 'object',
