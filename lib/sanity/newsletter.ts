@@ -14,6 +14,8 @@ export interface NewsletterSubscriber {
   subscribedAt: string;
   active: boolean;
   unsubscribedAt?: string;
+  /** No quiere recordatorios de compra (pago sin terminar) */
+  remindersOptOut?: boolean;
   tags?: string[];
 }
 
@@ -125,44 +127,50 @@ export async function subscribeToNewsletter(data: {
 }
 
 /**
- * Desuscribir email del newsletter
+ * Correos de los suscriptores activos. Lanza si falla: quien envía no debe
+ * confundir un error con "no hay suscriptores".
  */
-export async function unsubscribeFromNewsletter(email: string): Promise<boolean> {
-  try {
-    const subscriber = await getSubscriberByEmail(email.toLowerCase());
-
-    if (!subscriber || !subscriber.active) {
-      return false;
-    }
-
-    await writeClient
-      .patch(subscriber._id!)
-      .set({
-        active: false,
-        unsubscribedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      })
-      .commit();
-
-    return true;
-  } catch (error) {
-    console.error('Error desuscribiendo del newsletter:', error);
-    throw error;
-  }
+export async function getActiveSubscriberEmails(): Promise<string[]> {
+  return client.fetch<string[]>(`*[_type == "newsletterSubscriber" && active == true].email`);
 }
 
-/**
- * Obtener todos los suscriptores activos
- */
-export async function getActiveSubscribers(): Promise<NewsletterSubscriber[]> {
-  try {
-    const query = `*[_type == "newsletterSubscriber" && active == true] | order(subscribedAt desc)`;
-    const subscribers = await client.fetch<NewsletterSubscriber[]>(query);
-    return subscribers;
-  } catch (error) {
-    console.error('Error obteniendo suscriptores:', error);
-    return [];
+export interface EmailPreferences {
+  /** Novedades del blog y talleres (= suscriptor activo) */
+  blog: boolean;
+  /** Recordatorios de compra */
+  reminders: boolean;
+}
+
+export async function getEmailPreferences(email: string): Promise<EmailPreferences> {
+  const subscriber = await getSubscriberByEmail(email);
+  return { blog: subscriber?.active ?? false, reminders: !subscriber?.remindersOptOut };
+}
+
+/** Guarda lo elegido en /preferencias-correo (crea el registro si hace falta) */
+export async function setEmailPreferences(email: string, prefs: EmailPreferences): Promise<void> {
+  const now = new Date().toISOString();
+  const existing = await getSubscriberByEmail(email);
+  const fields = { active: prefs.blog, remindersOptOut: !prefs.reminders };
+
+  if (!existing) {
+    // Sin registro, lo que no se guarda ya equivale a "blog no, recordatorios sí"
+    if (!prefs.blog && prefs.reminders) return;
+    await writeClient.create({
+      _id: newPrivateId(),
+      _type: 'newsletterSubscriber',
+      email: email.toLowerCase(),
+      source: 'other',
+      subscribedAt: now,
+      ...fields,
+      ...(prefs.blog ? {} : { unsubscribedAt: now }),
+    });
+    return;
   }
+
+  let patch = writeClient.patch(existing._id!).set(fields);
+  if (prefs.blog && !existing.active) patch = patch.set({ subscribedAt: now }).unset(['unsubscribedAt']);
+  if (!prefs.blog && existing.active) patch = patch.set({ unsubscribedAt: now });
+  await patch.commit();
 }
 
 /**
@@ -201,3 +209,32 @@ export async function getNewsletterStats(): Promise<{
   }
 }
 
+export interface PostToAnnounce {
+  _id: string;
+  name: string;
+  slug: string;
+  excerpt?: string;
+  image?: unknown;
+}
+
+/** Proyectos publicados marcados «Avisar a los suscriptores» que aún no se avisaron */
+export async function getPostsToAnnounce(): Promise<PostToAnnounce[]> {
+  return client.fetch(
+    `*[_type == "blogPost" && notifySubscribers == true && !defined(subscribersNotifiedAt) && !(_id in path("drafts.**"))]{
+      _id, name, "slug": slug.current, excerpt, "image": featuredImage
+    }`
+  );
+}
+
+/**
+ * Marca el aviso como enviado, también en el borrador si existe: al publicar el
+ * borrador reemplaza al documento publicado y sin la marca se volvería a enviar.
+ */
+export async function markPostAnnounced(postId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const draftId = `drafts.${postId}`;
+  const hasDraft = await client.fetch<boolean>(`defined(*[_id == $draftId][0]._id)`, { draftId });
+  const tx = writeClient.transaction().patch(postId, { set: { subscribersNotifiedAt: now } });
+  if (hasDraft) tx.patch(draftId, { set: { subscribersNotifiedAt: now } });
+  await tx.commit();
+}
