@@ -6,7 +6,7 @@ import 'server-only';
 import { client, newPrivateId, writeClient } from '@/sanity/lib/client';
 import { sendMetaPurchase } from '@/lib/analytics/meta-capi';
 import type { MetaAttribution } from '@/lib/analytics/meta-attribution';
-import type { OrderUtm } from '@/lib/analytics/utm';
+import type { OrderFirstTouch, OrderUtm } from '@/lib/analytics/utm';
 import type { CartItem } from '@/types/cart';
 import { sendOrderConfirmationEmail, sendGiftEmail } from '@/lib/resend/client';
 import type { EmailOrderData, EmailOrderItem, GiftEmailData } from '@/lib/resend/client';
@@ -72,6 +72,7 @@ export interface SanityOrder {
   // Datos para atribuir la compra a un anuncio de Meta (API de conversiones)
   metaAttribution?: MetaAttribution;
   utm?: OrderUtm;
+  firstTouch?: OrderFirstTouch;
   // Campos de Regalo
   isGift?: boolean;
   recipientEmail?: string;
@@ -114,6 +115,7 @@ export async function saveOrderToSanity(data: {
   paymentProvider?: 'flow' | 'paypal';
   metaAttribution?: MetaAttribution;
   utm?: OrderUtm;
+  firstTouch?: OrderFirstTouch;
   // Campos de regalo
   isGift?: boolean;
   recipientEmail?: string;
@@ -174,6 +176,7 @@ export async function saveOrderToSanity(data: {
     paymentProvider: data.paymentProvider ?? 'flow',
     metaAttribution: data.metaAttribution,
     utm: data.utm,
+    firstTouch: data.firstTouch,
     // Campos de regalo
     isGift: data.isGift || false,
     recipientEmail: data.recipientEmail,

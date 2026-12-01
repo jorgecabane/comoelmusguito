@@ -10,7 +10,7 @@ import { getUserCurrency } from '@/lib/utils/geolocation';
 import { saveOrderToSanity } from '@/lib/sanity/orders';
 import { calculateOrderTotals, CheckoutValidationError } from '@/lib/checkout/calculateOrderTotals';
 import { getMetaAttribution } from '@/lib/analytics/meta-attribution';
-import { parseUtmCookie, UTM_COOKIE } from '@/lib/analytics/utm';
+import { FIRST_TOUCH_COOKIE, parseFirstTouchCookie, parseUtmCookie, UTM_COOKIE } from '@/lib/analytics/utm';
 import { generateGiftToken } from '@/lib/utils/gift-token';
 import { sanitizeEmail, sanitizeString } from '@/lib/utils/sanitize';
 import type { CartItem } from '@/types/cart';
@@ -221,6 +221,8 @@ export async function POST(request: NextRequest) {
       metaAttribution: getMetaAttribution(request),
       // Campaña que trajo la visita (utm_*), para medir ventas por campaña
       utm: parseUtmCookie(request.cookies.get(UTM_COOKIE)?.value),
+      // Primera visita al sitio (campaña, página de llegada y fecha): recorrido del cliente
+      firstTouch: parseFirstTouchCookie(request.cookies.get(FIRST_TOUCH_COOKIE)?.value),
       // Campos de regalo
       isGift: isGift || false,
       recipientEmail: sanitizedRecipientEmail,

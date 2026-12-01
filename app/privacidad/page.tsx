@@ -241,8 +241,11 @@ export default function PrivacidadPage() {
               <p className="text-muted leading-relaxed mt-4">
                 Además, si llega a nuestro sitio desde un enlace de campaña (con parámetros <code>utm_</code>) o desde
                 otro sitio web, guardamos por 30 días una cookie propia (<code>cem_utm</code>) con el nombre de la
-                campaña y el sitio de origen, sin datos que lo identifiquen. Si realiza una compra, ese origen se guarda
-                junto al pedido para saber qué campañas generan ventas; no se comparte con terceros.
+                campaña, el sitio de origen y la página por la que entró. También guardamos por 90 días otra cookie
+                propia (<code>cem_first</code>) con esos mismos datos de su primera visita y la fecha en que ocurrió.
+                Ninguna contiene datos que lo identifiquen. Si realiza una compra, esa información se guarda junto al
+                pedido para saber qué campañas generan ventas y cuánto tarda la decisión de compra; no se comparte con
+                terceros.
               </p>
             </section>
 
