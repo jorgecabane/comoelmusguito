@@ -110,6 +110,10 @@ export default function PrivacidadPage() {
                 <li>Procesar y gestionar sus pedidos y compras</li>
                 <li>Proporcionar acceso a cursos online y talleres</li>
                 <li>Comunicarnos con usted sobre su cuenta y pedidos</li>
+                <li>
+                  Enviarle un único recordatorio si inicia una compra y el pago queda sin terminar (puede desactivarlo desde
+                  el enlace al final del correo)
+                </li>
                 <li>Enviar información sobre productos, ofertas y novedades (con su consentimiento)</li>
                 <li>Mejorar nuestros servicios y experiencia de usuario</li>
                 <li>Cumplir con obligaciones legales y fiscales</li>

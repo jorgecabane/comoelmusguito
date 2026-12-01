@@ -11,6 +11,9 @@ const FLOW_API_BASE = process.env.FLOW_ENV === 'production'
   : 'https://sandbox.flow.cl/api';
 
 // Leer variables de entorno en runtime (no en tiempo de módulo)
+/** Vigencia del link de pago: menor que la espera del recordatorio, así nunca hay dos links vivos */
+const FLOW_PAYMENT_TIMEOUT_SECONDS = 2 * 60 * 60;
+
 function getFlowApiKey(): string {
   const key = process.env.FLOW_API_KEY;
   if (!key) {
@@ -105,6 +108,8 @@ export async function createPaymentOrder(
     amount: params.amount,
     email: params.email,
     urlReturn: params.urlReturn,
+    // Sin esto el link de Flow no vence nunca: se podría pagar semanas después a precios y cupos viejos
+    timeout: FLOW_PAYMENT_TIMEOUT_SECONDS,
   };
 
   // Agregar parámetros opcionales

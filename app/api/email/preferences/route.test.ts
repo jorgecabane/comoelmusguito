@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { preferencesParams } from '@/lib/email/preferences-link';
+import { preferencesParams } from '@/lib/email/links';
 import { getEmailPreferences, setEmailPreferences } from '@/lib/sanity/newsletter';
 import { POST } from './route';
 

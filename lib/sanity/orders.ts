@@ -69,6 +69,7 @@ export interface SanityOrder {
   refundAmount?: number;
   emailSent?: boolean;
   paymentProcessedAt?: string; // Marca atómica: accesos e inventario ya aplicados
+  reminderSentAt?: string; // Recordatorio de pago sin terminar ya enviado (o descartado)
   // Datos para atribuir la compra a un anuncio de Meta (API de conversiones)
   metaAttribution?: MetaAttribution;
   utm?: OrderUtm;
@@ -420,6 +421,61 @@ export async function purgeStaleMetaAttribution(now: Date = new Date()): Promise
   for (const { _id } of stale) transaction.patch(_id, { unset: ['metaAttribution'] });
   await transaction.commit();
   return stale.length;
+}
+
+/** Ventana del recordatorio de pago sin terminar: ni tan pronto (sigue pagando) ni tan tarde */
+export const REMINDER_MIN_HOURS = 3;
+export const REMINDER_MAX_HOURS = 48;
+
+export type OrderToRemind = Pick<SanityOrder, 'orderId' | 'customerName' | 'items' | 'total' | 'currency' | 'createdAt'> & {
+  _id: string;
+  customerEmail: string;
+};
+
+/**
+ * Pedidos sin pagar a los que corresponde recordar: dentro de la ventana, sin recordatorio
+ * previo, sin una compra pagada posterior del mismo correo y sin haber pedido no recibirlos.
+ * Un correo con varios pedidos abandonados recibe un solo recordatorio (el más reciente).
+ */
+export async function getOrdersToRemind(now: Date = new Date()): Promise<{ toSend: OrderToRemind[]; skipped: string[] }> {
+  const hoursAgo = (h: number) => new Date(now.getTime() - h * 60 * 60 * 1000).toISOString();
+  const { pending, paid, optedOut } = await client.fetch<{
+    pending: OrderToRemind[];
+    paid: { email: string; createdAt: string }[];
+    optedOut: string[];
+  }>(
+    `{
+      "pending": *[_type == "order" && paymentStatus == 1 && !defined(reminderSentAt) && defined(customerEmail)
+        && createdAt < $newest && createdAt > $oldest] | order(createdAt desc)
+        { _id, orderId, customerEmail, customerName, items, total, currency, createdAt },
+      "paid": *[_type == "order" && paymentStatus == 2 && createdAt > $oldest]{ "email": lower(customerEmail), createdAt },
+      "optedOut": *[_type == "newsletterSubscriber" && remindersOptOut == true].email
+    }`,
+    { newest: hoursAgo(REMINDER_MIN_HOURS), oldest: hoursAgo(REMINDER_MAX_HOURS) }
+  );
+  const seen = new Set<string>(optedOut);
+  const toSend: OrderToRemind[] = [];
+  const skipped: string[] = [];
+  for (const o of pending) {
+    const email = o.customerEmail.toLowerCase();
+    const boughtLater = paid.some((p) => p.email === email && p.createdAt > o.createdAt);
+    if (seen.has(email) || boughtLater) {
+      skipped.push(o._id);
+    } else {
+      seen.add(email);
+      toSend.push(o);
+    }
+  }
+  return { toSend, skipped };
+}
+
+/** Marca los pedidos como recordados (también los descartados por repetir correo) */
+export async function markRemindersSent(orderIds: string[]): Promise<void> {
+  if (orderIds.length === 0) return;
+  const now = new Date().toISOString();
+  const transaction = writeClient.transaction();
+  for (const id of orderIds) transaction.patch(id, { set: { reminderSentAt: now } });
+  await transaction.commit();
 }
 
 const MAX_CLAIM_ATTEMPTS = 3;

@@ -48,3 +48,30 @@ describe('correo de proyecto nuevo', () => {
     await expect(sendNewPostEmails(post, ['a@x.cl'])).rejects.toThrow('límite');
   });
 });
+
+describe('recordatorio de pago sin terminar', () => {
+  const order = {
+    _id: 'o1', orderId: 'ORD-1', customerEmail: 'ana@x.cl', customerName: 'Ana <b>', total: 53990, currency: 'CLP' as const,
+    createdAt: '2026-11-28T21:12:00.000Z',
+    items: [{ id: 'w1', type: 'workshop' as const, name: 'Taller & musgo', slug: 'taller', price: 45000, currency: 'CLP' as const, quantity: 1 }],
+  };
+
+  it('lista los productos, lleva a retomar en el sitio (no a Flow) y escapa los datos', async () => {
+    const { reminderEmail } = await load();
+    const { html } = reminderEmail(order);
+    expect(html).toContain('Hola Ana &lt;b&gt;');
+    expect(html).toContain('Taller &amp; musgo');
+    expect(html).toContain('$45.000');
+    expect(html).toMatch(/\/carrito\/retomar\?pedido=ORD-1&(amp;)?t=/);
+    expect(html).not.toContain('flow.cl');
+    expect(html).toContain('Es el único recordatorio');
+  });
+
+  it('se envía con la baja con un clic de la lista de recordatorios', async () => {
+    const { sendReminderEmails } = await load();
+    await sendReminderEmails([order]);
+    const [msg] = send.mock.calls[0][0];
+    expect(msg.to).toBe('ana@x.cl');
+    expect(msg.headers['List-Unsubscribe']).toMatch(/&lista=recordatorios>$/);
+  });
+});

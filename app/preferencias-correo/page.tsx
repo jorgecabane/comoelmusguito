@@ -3,7 +3,7 @@
  * que no es de una compra. Formulario sin JavaScript (POST a /api/email/preferences).
  */
 
-import { verifyPreferencesParams } from '@/lib/email/preferences-link';
+import { verifyPreferencesParams } from '@/lib/email/links';
 import { getEmailPreferences } from '@/lib/sanity/newsletter';
 
 export const metadata = {
