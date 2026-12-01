@@ -354,6 +354,14 @@ export default defineType({
       readOnly: true,
     }),
     defineField({
+      name: 'reminderSentAt',
+      title: 'Recordatorio de pago enviado',
+      type: 'datetime',
+      description:
+        'Correo «Tu pedido quedó a medio camino», una sola vez por pedido. También se marca cuando no correspondía enviarlo (compró después, pidió no recibirlos o ya se le recordó otro pedido).',
+      readOnly: true,
+    }),
+    defineField({
       name: 'metaAttribution',
       title: 'Atribución de Meta (anuncios)',
       type: 'object',
@@ -367,6 +375,43 @@ export default defineType({
         defineField({ name: 'fbc', title: 'Cookie _fbc (clic en anuncio)', type: 'string' }),
         defineField({ name: 'clientIp', title: 'IP del comprador', type: 'string' }),
         defineField({ name: 'userAgent', title: 'Navegador (user agent)', type: 'string' }),
+      ],
+    }),
+    defineField({
+      name: 'utm',
+      title: 'Origen de la visita (campaña)',
+      type: 'object',
+      description:
+        'Última campaña: parámetros utm_* del enlace por el que llegó el comprador (últimos 30 días), el sitio desde el que venía y la página de llegada. Se escriben solos al crear el pedido.',
+      readOnly: true,
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({ name: 'source', title: 'Fuente (utm_source)', type: 'string' }),
+        defineField({ name: 'medium', title: 'Medio (utm_medium)', type: 'string' }),
+        defineField({ name: 'campaign', title: 'Campaña (utm_campaign)', type: 'string' }),
+        defineField({ name: 'content', title: 'Contenido (utm_content)', type: 'string' }),
+        defineField({ name: 'term', title: 'Término (utm_term)', type: 'string' }),
+        defineField({ name: 'referrer', title: 'Sitio de referencia', type: 'string' }),
+        defineField({ name: 'landing', title: 'Página de llegada', type: 'string' }),
+      ],
+    }),
+    defineField({
+      name: 'firstTouch',
+      title: 'Primera visita (campaña)',
+      type: 'object',
+      description:
+        'Cómo llegó el comprador la primera vez al sitio (últimos 90 días): campaña, sitio de referencia, página de llegada y fecha. Se escribe solo al crear el pedido.',
+      readOnly: true,
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({ name: 'source', title: 'Fuente (utm_source)', type: 'string' }),
+        defineField({ name: 'medium', title: 'Medio (utm_medium)', type: 'string' }),
+        defineField({ name: 'campaign', title: 'Campaña (utm_campaign)', type: 'string' }),
+        defineField({ name: 'content', title: 'Contenido (utm_content)', type: 'string' }),
+        defineField({ name: 'term', title: 'Término (utm_term)', type: 'string' }),
+        defineField({ name: 'referrer', title: 'Sitio de referencia', type: 'string' }),
+        defineField({ name: 'landing', title: 'Página de llegada', type: 'string' }),
+        defineField({ name: 'firstVisitAt', title: 'Fecha primera visita', type: 'datetime' }),
       ],
     }),
     // Campos de Regalo

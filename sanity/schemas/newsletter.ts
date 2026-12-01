@@ -63,6 +63,13 @@ export default defineType({
       description: 'Fecha en que el usuario se desuscribió (si aplica)',
     }),
     defineField({
+      name: 'remindersOptOut',
+      title: 'No quiere recordatorios de compra',
+      type: 'boolean',
+      description: 'Lo elige la persona en /preferencias-correo. Si está activo, no recibe el aviso de pago sin terminar.',
+      readOnly: true,
+    }),
+    defineField({
       name: 'tags',
       title: 'Etiquetas',
       type: 'array',

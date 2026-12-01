@@ -2,14 +2,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const m = vi.hoisted(() => {
   const commit = vi.fn<(...a: any[]) => any>(async () => ({}));
-  const set = vi.fn<(...a: any[]) => any>(() => ({ commit }));
-  const patch = vi.fn<(...a: any[]) => any>(() => ({ set }));
+  const chain: any = { commit };
+  const set = vi.fn<(...a: any[]) => any>(() => chain);
+  const unset = vi.fn<(...a: any[]) => any>(() => chain);
+  Object.assign(chain, { set, unset });
+  const patch = vi.fn<(...a: any[]) => any>(() => chain);
+  const tx: any = { commit };
+  const txPatch = vi.fn<(...a: any[]) => any>(() => tx);
+  tx.patch = txPatch;
   const create = vi.fn<(...a: any[]) => any>(async () => ({ _id: 'new-sub' }));
-  return { commit, set, patch, create, fetch: vi.fn<(...a: any[]) => any>() };
+  return { commit, set, unset, patch, txPatch, create, fetch: vi.fn<(...a: any[]) => any>() };
 });
 
 vi.mock('@/sanity/lib/client', () => {
-  const c = { fetch: m.fetch, patch: m.patch, create: m.create };
+  const c = { fetch: m.fetch, patch: m.patch, create: m.create, transaction: () => ({ patch: m.txPatch, commit: m.commit }) };
   return { client: c, writeClient: c, newPrivateId: () => 'private.nuevo' };
 });
 
@@ -17,8 +23,11 @@ import {
   isEmailSubscribed,
   getSubscriberByEmail,
   subscribeToNewsletter,
-  unsubscribeFromNewsletter,
-  getActiveSubscribers,
+  getActiveSubscriberEmails,
+  getEmailPreferences,
+  setEmailPreferences,
+  getPostsToAnnounce,
+  markPostAnnounced,
   getNewsletterStats,
 } from './newsletter';
 
@@ -126,35 +135,72 @@ describe('subscribeToNewsletter', () => {
   });
 });
 
-describe('unsubscribeFromNewsletter', () => {
-  it('deactivates an active subscriber', async () => {
-    m.fetch.mockResolvedValue(sub());
-    await expect(unsubscribeFromNewsletter('A@X.cl')).resolves.toBe(true);
-    expect(m.fetch.mock.calls[0][1]).toEqual({ email: 'a@x.cl' });
-    expect(m.set.mock.calls[0][0]).toMatchObject({ active: false, unsubscribedAt: expect.any(String) });
+describe('preferencias de correo', () => {
+  it('sin registro: blog no, recordatorios sí', async () => {
+    m.fetch.mockResolvedValue(null);
+    await expect(getEmailPreferences('a@x.cl')).resolves.toEqual({ blog: false, reminders: true });
   });
 
-  it.each([null, sub({ active: false })])('returns false for %j', async (existing) => {
-    m.fetch.mockResolvedValue(existing);
-    await expect(unsubscribeFromNewsletter('a@x.cl')).resolves.toBe(false);
-    expect(m.patch).not.toHaveBeenCalled();
+  it('lee active y remindersOptOut', async () => {
+    m.fetch.mockResolvedValue(sub({ remindersOptOut: true }));
+    await expect(getEmailPreferences('a@x.cl')).resolves.toEqual({ blog: true, reminders: false });
   });
 
-  it('rethrows write errors', async () => {
+  it('sin registro y con los valores por defecto no crea nada', async () => {
+    m.fetch.mockResolvedValue(null);
+    await setEmailPreferences('a@x.cl', { blog: false, reminders: true });
+    expect(m.create).not.toHaveBeenCalled();
+  });
+
+  it('sin registro crea uno privado al quitar los recordatorios', async () => {
+    m.fetch.mockResolvedValue(null);
+    await setEmailPreferences('A@X.cl', { blog: false, reminders: false });
+    expect(m.create.mock.calls[0][0]).toMatchObject({
+      _id: 'private.nuevo', email: 'a@x.cl', active: false, remindersOptOut: true, unsubscribedAt: expect.any(String),
+    });
+  });
+
+  it('dar de baja del blog a un suscriptor activo registra la fecha', async () => {
     m.fetch.mockResolvedValue(sub());
-    m.commit.mockRejectedValueOnce(new Error('write'));
-    await expect(unsubscribeFromNewsletter('a@x.cl')).rejects.toThrow('write');
+    await setEmailPreferences('a@x.cl', { blog: false, reminders: true });
+    expect(m.set.mock.calls[0][0]).toMatchObject({ active: false, remindersOptOut: false });
+    expect(m.set.mock.calls[1][0]).toEqual({ unsubscribedAt: expect.any(String) });
+  });
+
+  it('volver a suscribirse borra la fecha de baja', async () => {
+    m.fetch.mockResolvedValue(sub({ active: false, unsubscribedAt: '2026-01-01' }));
+    await setEmailPreferences('a@x.cl', { blog: true, reminders: true });
+    expect(m.unset).toHaveBeenCalledWith(['unsubscribedAt']);
+    expect(m.commit).toHaveBeenCalled();
   });
 });
 
-describe('getActiveSubscribers / getNewsletterStats', () => {
-  it('returns active subscribers or [] on error', async () => {
-    m.fetch.mockResolvedValueOnce([sub()]);
-    await expect(getActiveSubscribers()).resolves.toHaveLength(1);
+describe('aviso de proyectos nuevos', () => {
+  it('getActiveSubscriberEmails propaga errores (no los confunde con "sin suscriptores")', async () => {
+    m.fetch.mockResolvedValueOnce(['a@x.cl']);
+    await expect(getActiveSubscriberEmails()).resolves.toEqual(['a@x.cl']);
     m.fetch.mockRejectedValueOnce(new Error('x'));
-    await expect(getActiveSubscribers()).resolves.toEqual([]);
+    await expect(getActiveSubscriberEmails()).rejects.toThrow('x');
   });
 
+  it('getPostsToAnnounce excluye borradores y los ya avisados', async () => {
+    m.fetch.mockResolvedValue([]);
+    await getPostsToAnnounce();
+    expect(m.fetch.mock.calls[0][0]).toMatch(/notifySubscribers == true && !defined\(subscribersNotifiedAt\) && !\(_id in path\("drafts\.\*\*"\)\)/);
+  });
+
+  it('markPostAnnounced marca también el borrador si existe', async () => {
+    m.fetch.mockResolvedValue(true);
+    await markPostAnnounced('p1');
+    expect(m.txPatch.mock.calls.map((c) => c[0])).toEqual(['p1', 'drafts.p1']);
+    m.txPatch.mockClear();
+    m.fetch.mockResolvedValue(false);
+    await markPostAnnounced('p1');
+    expect(m.txPatch.mock.calls.map((c) => c[0])).toEqual(['p1']);
+  });
+});
+
+describe('getNewsletterStats', () => {
   it('queries stats with a 30-day window', async () => {
     vi.useFakeTimers({ now: new Date('2026-02-15T12:00:00Z') });
     const stats = { total: 3, active: 2, inactive: 1, recentSubscriptions: 1 };

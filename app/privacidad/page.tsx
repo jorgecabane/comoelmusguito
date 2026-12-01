@@ -110,6 +110,10 @@ export default function PrivacidadPage() {
                 <li>Procesar y gestionar sus pedidos y compras</li>
                 <li>Proporcionar acceso a cursos online y talleres</li>
                 <li>Comunicarnos con usted sobre su cuenta y pedidos</li>
+                <li>
+                  Enviarle un único recordatorio si inicia una compra y el pago queda sin terminar (puede desactivarlo desde
+                  el enlace al final del correo)
+                </li>
                 <li>Enviar información sobre productos, ofertas y novedades (con su consentimiento)</li>
                 <li>Mejorar nuestros servicios y experiencia de usuario</li>
                 <li>Cumplir con obligaciones legales y fiscales</li>
@@ -237,6 +241,15 @@ export default function PrivacidadPage() {
                 «Preferencias de cookies», al final de cada página; al rechazarlas eliminamos las cookies de Meta de su
                 navegador. Para recordar su elección guardamos una cookie técnica propia (<code>cem_consent</code>) por
                 180 días.
+              </p>
+              <p className="text-muted leading-relaxed mt-4">
+                Además, si llega a nuestro sitio desde un enlace de campaña (con parámetros <code>utm_</code>) o desde
+                otro sitio web, guardamos por 30 días una cookie propia (<code>cem_utm</code>) con el nombre de la
+                campaña, el sitio de origen y la página por la que entró. También guardamos por 90 días otra cookie
+                propia (<code>cem_first</code>) con esos mismos datos de su primera visita y la fecha en que ocurrió.
+                Ninguna contiene datos que lo identifiquen. Si realiza una compra, esa información se guarda junto al
+                pedido para saber qué campañas generan ventas y cuánto tarda la decisión de compra; no se comparte con
+                terceros.
               </p>
             </section>
 

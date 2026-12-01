@@ -176,6 +176,21 @@ export default defineType({
       description: 'Contenido completo del proyecto con texto, imágenes, videos y citas',
     }),
 
+    defineField({
+      name: 'notifySubscribers',
+      title: 'Avisar a los suscriptores',
+      type: 'boolean',
+      initialValue: false,
+      description:
+        'Al publicar, se envía un correo con este proyecto a los suscriptores del newsletter en el siguiente envío diario (10:00). Se envía una sola vez.',
+    }),
+    defineField({
+      name: 'subscribersNotifiedAt',
+      title: 'Aviso enviado a suscriptores',
+      type: 'datetime',
+      readOnly: true,
+    }),
+
     // Media
     defineField({
       name: 'featuredImage',

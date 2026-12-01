@@ -302,3 +302,27 @@ describe('POST /api/checkout — atribución de Meta', () => {
     expect(m(saveOrderToSanity).mock.calls[0][0].metaAttribution).toBeUndefined();
   });
 });
+
+describe('POST /api/checkout — origen de la visita (UTM)', () => {
+  it('guarda la campaña de la cookie cem_utm, sin depender del consentimiento publicitario', async () => {
+    const cookie = `cem_utm=${encodeURIComponent('source=facebook&campaign=Navidad+2026&referrer=l.instagram.com')}`;
+    await POST(new NextRequest('http://localhost/api/checkout', { method: 'POST', body: JSON.stringify(base), headers: { cookie } }));
+    expect(m(saveOrderToSanity).mock.calls[0][0].utm).toEqual({ source: 'facebook', campaign: 'Navidad 2026', referrer: 'l.instagram.com' });
+  });
+
+  it('guarda la primera visita (cookie cem_first) con su fecha', async () => {
+    const cookie = `cem_first=${encodeURIComponent('source=instagram&landing=%2Ftalleres&at=2026-11-02T13%3A00%3A00.000Z')}`;
+    await POST(new NextRequest('http://localhost/api/checkout', { method: 'POST', body: JSON.stringify(base), headers: { cookie } }));
+    expect(m(saveOrderToSanity).mock.calls[0][0].firstTouch).toEqual({
+      source: 'instagram',
+      landing: '/talleres',
+      firstVisitAt: '2026-11-02T13:00:00.000Z',
+    });
+  });
+
+  it('sin cookie no guarda origen', async () => {
+    await post(base);
+    expect(m(saveOrderToSanity).mock.calls[0][0].utm).toBeUndefined();
+    expect(m(saveOrderToSanity).mock.calls[0][0].firstTouch).toBeUndefined();
+  });
+});

@@ -65,8 +65,10 @@ describe('createPaymentOrder', () => {
     // La firma se calcula sobre valores sin codificar, ordenados alfabéticamente.
     const expected = hmac(
       `amount=25990&apiKey=${API_KEY}&commerceOrder=ORD-1&currency=CLP&email=a@b.cl&paymentMethod=9` +
-        `&subject=Terrario&urlConfirmation=https://site.cl/wh&urlReturn=${orderParams.urlReturn}`,
+        `&subject=Terrario&timeout=7200&urlConfirmation=https://site.cl/wh&urlReturn=${orderParams.urlReturn}`,
     );
+    // El link de pago vence a las 2 horas (antes del recordatorio de pago sin terminar)
+    expect(body.get('timeout')).toBe('7200');
     expect(body.get('s')).toBe(expected);
   });
 
