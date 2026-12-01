@@ -11,18 +11,19 @@ import { escapeHtml } from '@/lib/utils/sanitize';
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'hola@comoelmusguito.cl';
+export const EMAIL_FROM = `comoelmusguito <${RESEND_FROM_EMAIL}>`;
 
 if (!RESEND_API_KEY) {
   console.warn('RESEND_API_KEY no está configurada. Los emails no se enviarán.');
 }
 
-const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+export const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
 /**
  * Paleta de los emails (hex literales: los clientes de correo no entienden variables CSS).
  * Mantener alineada con los tokens de app/globals.css; un ajuste de marca se hace aquí.
  */
-const BRAND = {
+export const BRAND = {
   bosque: '#233529', // --bosque
   texto: '#4B5A4D',
   textoSuave: '#5B6A5D',

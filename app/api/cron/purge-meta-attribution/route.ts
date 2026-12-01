@@ -9,17 +9,13 @@
 
 import { NextResponse } from 'next/server';
 import { purgeStaleMetaAttribution } from '@/lib/sanity/orders';
+import { rejectUnlessCron } from '@/lib/cron/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) {
-    return NextResponse.json({ error: 'CRON_SECRET no configurado en variables de entorno' }, { status: 500 });
-  }
-  if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-  }
+  const rejected = rejectUnlessCron(request);
+  if (rejected) return rejected;
 
   try {
     const purged = await purgeStaleMetaAttribution();
